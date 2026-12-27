@@ -3,7 +3,7 @@ const url=process.argv[2]||'http://127.0.0.1:8799/';
 (async()=>{
  const browser=await chromium.launch({channel:process.env.PULSE_BROWSER||'msedge',args:['--mute-audio']});
  try{
- const p=await browser.newPage(),errors=[];
+ const p=await browser.newPage({serviceWorkers:'block'}),errors=[];
  p.setDefaultTimeout(12000);
  p.on('pageerror',e=>{console.log(e.message);errors.push(e.message)});
  p.on('console',e=>{if(e.type()==='error')console.log(e.text().slice(0,100))});
@@ -15,7 +15,7 @@ const url=process.argv[2]||'http://127.0.0.1:8799/';
   if(process.env.PULSE_QA)await p.screenshot({path:process.env.PULSE_QA+'/'+width+'.jpg',quality:82});
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  }
- await click('#download');assert.equal(await p.getAttribute('#body a','href'),'/download');await p.keyboard.press('Escape');
+ await click('#download');assert.equal(await p.getAttribute('#body a','href'),url.includes('github.io')?'https://mypulsemusic.pages.dev/download':'/download');await p.keyboard.press('Escape');
  await p.setViewportSize({width:1366,height:768});await p.waitForTimeout(300);
  assert.equal(await p.innerText('#download'),'Скачать для ПК');
  assert(await p.isVisible('#side'));assert.equal(await p.locator('#queue .row').count(),16);
@@ -103,6 +103,17 @@ const url=process.argv[2]||'http://127.0.0.1:8799/';
  await p.route('**/tracks.json',route=>route.fulfill({status:503,body:'offline'}));
  await p.reload();await p.waitForSelector('#panel[open] #body button');await p.unroute('**/tracks.json');await Promise.all([p.waitForEvent('load'),click('#body button')]);await p.waitForFunction(()=>typeof cur!=='undefined'&&!!cur);
  console.log('Radio toggle, queue removal and offline recovery OK');
+ const offline=await browser.newPage();
+ offline.on('pageerror',e=>errors.push(e.message));
+ await offline.goto(url,{timeout:60000});
+ await offline.waitForFunction(()=>!!navigator.serviceWorker.controller&&!document.body.inert,null,{timeout:45000});
+ await offline.reload();await offline.waitForFunction(()=>!document.body.inert&&!!cur);
+ await offline.evaluate(()=>sourceURL(cur));
+ await offline.context().setOffline(true);
+ await offline.reload({waitUntil:'domcontentloaded'});
+ await offline.waitForFunction(()=>!document.body.inert&&!!cur);
+ await offline.click('#play');await offline.waitForFunction(()=>a.currentTime>.2,null,{timeout:10000});
+ await offline.close();console.log('Offline startup and cached original OK');
  assert.deepEqual(errors,[]);console.log('Lists, radio, search, live language switch, EN, persistence OK')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

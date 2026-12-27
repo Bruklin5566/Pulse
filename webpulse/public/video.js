@@ -1,10 +1,14 @@
 'use strict';
-const origin=location.hostname==='localhost'||location.hostname==='127.0.0.1'?'https://mypulsemusic.pages.dev':'';
 const cache=new Map();
+let unavailableUntil=0;
 async function catalog(type,q){
- const path=origin+'/api/'+type+'?lang='+(en?'en':'ru')+'&q='+encodeURIComponent(q.slice(0,160));
+ const path=serverRoot+'/api/'+type+'?lang='+(en?'en':'ru')+'&q='+encodeURIComponent(q.slice(0,160));
  const hit=cache.get(path);if(hit?.expires>Date.now())return hit.rows;
- const r=await fetch(path,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('catalog unavailable');
+ if(mirrorHost&&Date.now()<unavailableUntil)throw Error('catalog offline');
+ let r;
+ try{r=await fetch(path,{signal:AbortSignal.timeout(mirrorHost?6500:10000)});unavailableUntil=0}
+ catch(error){if(mirrorHost)unavailableUntil=Date.now()+12000;throw error}
+ if(!r.ok)throw Error('catalog unavailable');
  const rows=await r.json();if(!Array.isArray(rows))throw Error();
  if(cache.size>=80)cache.delete(cache.keys().next().value);
  cache.set(path,{expires:Date.now()+120000,rows});return rows
@@ -203,7 +207,7 @@ async function tune(){
   stationNote='';render();if(started)storeLibrary()
  });
  if(!valid())return;
- stationNote=stationRows.length?'':T('Нет подходящих песен. Попробуйте другой жанр или обновите подборку.','No matches. Try another genre or refresh.');
+ stationNote=stationRows.length?'':Date.now()<unavailableUntil?T('Сервер радио недоступен. В «Моей музыке» доступны ваши файлы и Pulse Originals.','Radio unavailable. Open My music for local files and Pulse Originals.'):T('Нет подходящих песен. Попробуйте другой жанр или обновите подборку.','No matches. Try another genre or refresh.');
  render()
 }
 let filling=false,refillAfter=0;

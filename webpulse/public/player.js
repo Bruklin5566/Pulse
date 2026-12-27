@@ -1,4 +1,6 @@
 'use strict';
+const mirrorHost=location.hostname==='bruklin5566.github.io';
+const serverRoot=mirrorHost||['localhost','127.0.0.1'].includes(location.hostname)?'https://mypulsemusic.pages.dev':'';
 const $=id=>document.getElementById(id),  paths={download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
 home:'M3 10 12 3 21 10V21H15V14H9V21H3Z',radio:'M12 12h.01M8 8Q4 12 8 16M16 8Q20 12 16 16M5 5Q-2 12 5 19M19 5Q26 12 19 19M12 10a2 2 0 1 0 .01 0',
 heart:'M12 21C-9 8 7-2 12 7 17-2 33 8 12 21Z',clock:'M12 2a10 10 0 1 0 .01 0M12 6V12L16 14',list:'M8 6H21M8 12H21M8 18H21M3 6H4M3 12H4M3 18H4',note:'M9 18V5L21 3V16M9 18a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0M21 16a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0',
@@ -328,7 +330,7 @@ async function init(list){
 $('download').onclick=()=>{
  const body=panel(T('Скачать Pulse','Download Pulse'));
  const win=document.createElement('a');
- win.href='/download';win.download='Pulse-Setup-2.8.0.exe';win.className='platform';
+ win.href=(mirrorHost?serverRoot:'')+'/download';win.download='Pulse-Setup-2.8.0.exe';win.className='platform';
  win.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 5l8-1v7H2zm9-1.2L22 2v9H11zM2 12h8v8l-8-1zm9 0h11v10l-11-1.8z"/></svg><div>Windows <small>2.8.0 · x64 · 159 '+T('МБ','MB')+'</small></div>'+icon('download');
  win.title=T('Скачать установщик для Windows','Download Windows installer');
  const android=document.createElement('div');android.className='platform soon';

@@ -22,9 +22,4 @@ AI SOUND использует веса модели Pulse с фильтрами 
 
 ## Развёртывание
 
-Сайт публикуется в существующем проекте Cloudflare Pages. Перед публикацией выполните `node pack.mjs путь-к-полному-Pulse-Setup.exe`. Скрипт проверяет размер и SHA-256 и готовит файлы public/win для /download. Они не хранятся в Git. При смене версии обновите windows.mjs и подпись в public/player.js. После входа через Wrangler запустите `npx wrangler pages deploy public --project-name mypulsemusic --branch staging` для проверки. Для рабочего сайта замените staging на main. GitHub Pages выключен. Ветка pulse-updates используется только приложением для Windows.
-
-
-
-
-
+Сайт публикуется в существующем проекте Cloudflare Pages. Перед публикацией выполните `node pack.mjs путь-к-полному-Pulse-Setup.exe`. Скрипт проверяет размер и SHA-256 и готовит файлы public/win для /download. Они не хранятся в Git. При смене версии обновите windows.mjs и подпись в public/player.js. После входа через Wrangler запустите `npx wrangler pages deploy public --project-name mypulsemusic --branch staging` для проверки. Для рабочего сайта замените staging на main. [Запасной сайт](https://bruklin5566.github.io/Pulse/) работает из ветки gh-pages. Для него публикуйте содержимое public без win/, сохраняя .nojekyll. API поиска, радио и ссылка на полный установщик используют основной сервер. Данные браузера у каждого адреса свои. При изменении статики увеличьте номер shell в public/offline.js, чтобы браузер установил свежую копию плеера. Ветка pulse-updates используется только приложением для Windows.

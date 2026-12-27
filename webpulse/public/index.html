@@ -40,4 +40,6 @@
 <dialog id="panel"><div class="heading"><h2 id="panelTitle"></h2><button data-i="close" title="Закрыть" onclick="$('panel').close()"></button></div><div id="body"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <audio id="audio" preload="none"></audio><script src="player.js"></script>
-<script src="audio.js"></script><script src="video.js"></script><script src="visual.js"></script></body></html>
+<script src="audio.js"></script><script src="video.js"></script><script src="visual.js"></script><script>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./offline.js',{updateViaCache:'none'}).catch(()=>{});
+</script></body></html>
