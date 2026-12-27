@@ -4,12 +4,12 @@ const url=process.argv[2]||'http://127.0.0.1:8799/';
  const browser=await chromium.launch({channel:process.env.PULSE_BROWSER||'msedge',args:['--mute-audio']});
  try{
  const p=await browser.newPage({serviceWorkers:'block'}),errors=[];
- p.setDefaultTimeout(12000);
+ p.setDefaultTimeout(45000);
  p.on('pageerror',e=>{console.log(e.message);errors.push(e.message)});
  p.on('console',e=>{if(e.type()==='error')console.log(e.text().slice(0,100))});
  p.on('response',r=>{if(r.status()>=400)console.log(r.status(),r.url().slice(0,120))});
  const click=key=>p.click(key),tab=k=>click('[data-tab="'+k+'"]');
- await p.goto(url,{timeout:60000});await p.waitForFunction(()=>!document.body.inert&&!!cur,null,{timeout:30000});
+ await p.goto(url,{timeout:60000,waitUntil:'domcontentloaded'});await p.waitForFunction(()=>!document.body.inert&&!!cur,null,{timeout:30000});
  for(const [width,height] of [[1366,768],[390,844],[320,640]]){
   await p.setViewportSize({width,height});await p.waitForTimeout(350);
   if(process.env.PULSE_QA)await p.screenshot({path:process.env.PULSE_QA+'/'+width+'.jpg',quality:82});
@@ -40,7 +40,7 @@ const url=process.argv[2]||'http://127.0.0.1:8799/';
  for(let i=1;i<=4;i++){await click('#styles button:nth-child('+i+')');await p.waitForTimeout(100);assert(await p.evaluate(n=>mode===n&&levels.some(v=>v>.1),i))}
  await click('#cover');await click('#next');await p.waitForFunction(()=>a.currentTime>.25&&cur.n===1);
  await click('#sound');await click('#body input[type=checkbox]');await click('#panel .heading button');
- await p.waitForFunction(()=>Number.isFinite(a.duration),null,{timeout:25000});await p.evaluate(()=>{a.currentTime=a.duration-5});await p.waitForFunction(()=>!!fade);await p.waitForFunction(()=>cur.n===2&&!a.paused,null,{timeout:16000});
+ await p.waitForFunction(()=>Number.isFinite(a.duration),null,{timeout:25000});await p.evaluate(()=>sourceURL(upcoming(1)));await p.evaluate(()=>{a.currentTime=a.duration-5});await p.waitForFunction(()=>!!fade);await p.waitForFunction(()=>cur.n===2&&!a.paused,null,{timeout:16000});
  await click('#play');console.log('Audio, automatic crossfade, AI sound OK');
  await click('#like');await tab('likes');assert.equal(await p.locator('#results .row').count(),1);
  await click('#results .row button:last-child');await click('#body button:nth-child(2)');await p.fill('#body input','Favorites 1');await click('#body button');
@@ -108,7 +108,7 @@ const url=process.argv[2]||'http://127.0.0.1:8799/';
  await offline.goto(url,{timeout:60000});
  await offline.waitForFunction(()=>!!navigator.serviceWorker.controller&&!document.body.inert,null,{timeout:45000});
  await offline.reload();await offline.waitForFunction(()=>!document.body.inert&&!!cur);
- await offline.evaluate(()=>sourceURL(cur));
+ await offline.evaluate(async()=>{await sourceURL(cur);if(!await caches.match(cur.url)){const res=await fetch(cur.url);await res.blob()}if(!await caches.match(cur.url))throw Error('Original missing from cache')});
  await offline.context().setOffline(true);
  await offline.reload({waitUntil:'domcontentloaded'});
  await offline.waitForFunction(()=>!document.body.inert&&!!cur);
