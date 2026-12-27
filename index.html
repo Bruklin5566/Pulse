@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101014"><title>Pulse — твоя музыка</title><link rel="icon" href="favicon.ico"><link rel="stylesheet" href="style.css"></head>
+<body>
+<aside>
+<div class="brand"><img src="logo.png" alt=""><img src="word.png" alt="Pulse"></div>
+<small>Медиатека</small>
+<nav>
+<button data-tab="home" data-i="home" class="on">Главная</button>
+<button data-tab="radio" data-i="radio">Радио</button>
+<button data-tab="likes" data-i="heart">Любимые</button>
+<button data-tab="recent" data-i="clock">Недавние</button>
+<button data-tab="queue" data-i="list">Очередь</button>
+<button data-tab="mine" data-i="note">Моя музыка</button>
+</nav>
+<div class="space"></div>
+<button id="add" data-i="plus">Добавить файлы</button><input id="files" type="file" accept="audio/*" multiple hidden>
+<button id="sleep" data-i="moon">Таймер сна</button>
+</aside>
+<main>
+<header><form id="search"><span data-i="search"></span><input type="search" id="query" placeholder="Песня, исполнитель или ссылка YouTube" autocomplete="off" aria-label="Поиск"><button>Найти</button></form></header>
+<section id="hero">
+<canvas id="sea"></canvas>
+<div class="tools"><button id="cover" class="on" data-i="disc">Обложка</button><button id="eq" data-i="wave">Эквалайзер</button></div>
+<div id="disc"><canvas id="ring"></canvas><img id="art" draggable="false" alt="Обложка трека"></div>
+<div id="caption"><small id="badge">Твой Pulse</small><h1 id="title">Magenta Skyline</h1><span id="artist">Pulse Originals</span></div>
+</section>
+<section id="library" hidden><div class="heading"><h2 id="heading"></h2><button id="start" data-i="play">Слушать</button></div><div id="filters"></div><div id="results"></div></section>
+</main>
+<section id="side"><div class="heading"><h2>Очередь</h2><span id="count"></span></div><div id="queue"></div></section>
+<footer>
+<div class="info"><img id="thumb" alt=""><div><b id="name"></b><span id="by"></span></div><button id="like" data-i="heart" title="В любимые"></button></div>
+<div class="transport"><div class="buttons">
+<button id="shuffle" data-i="shuffle" title="Перемешать"></button><button id="prev" data-i="prev" title="Предыдущая"></button><button id="play" title="Воспроизвести" data-i="play"></button><button id="next" data-i="next" title="Следующая"></button><button id="repeat" data-i="repeat" title="Повторить"></button></div>
+<div class="seek"><time id="now">0:00</time><input id="pos" type="range" min="0" max="100" value="0" step=".01" aria-label="Перемотка"><time id="end"></time></div></div>
+<div class="vol"><button id="mute" data-i="volume" title="Звук"></button><input id="volume" aria-label="Громкость" type="range" min="0" max="1" step=".01" value=".65"><button id="mobileSleep" data-i="moon" title="Таймер сна"></button></div>
+</footer>
+<dialog id="timer"><h2>Таймер сна</h2><div id="minutes"></div><button id="cancel">Закрыть</button></dialog>
+<dialog id="video"><button id="close" data-i="close">Закрыть видео</button><div id="embed"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<audio id="audio" preload="none"></audio><script src="player.js"></script>
+<script src="visual.js"></script></body></html>
+
