@@ -114,6 +114,37 @@ const excluded=/trailer|karaoke|podcast|#shorts|review|болливуд|shah ruk
 const ruMood=['популярные песни','бодрые хиты','спокойные песни','музыка для фокуса','песни про любовь','популярные хиты топ чарт','новогодние песни новый год'];
 const intlMood=['popular songs','upbeat dance hits','chill acoustic songs','focus instrumental','romantic love songs','trending music charts','Christmas hits'];
 let genreMap={};
+let ncsMode=false,streamGenres=new Set(read('streamGenres',[]));
+const stations=fetch('stations.json').then(r=>r.json()).catch(()=>({}));
+async function chooseNCS(){
+ const names=Object.keys(await stations),p=panel('NCS · '+T('Жанры','Genres')),group=document.createElement('div');
+ p.append(group);
+ let options=new Set(streamGenres);
+ names.forEach((name,i)=>{
+  const b=btn(group,en?['Pop','House','Phonk','Trap','Dubstep','Drum & Bass','Future Bass','Future House','Melodic dubstep','Hardstyle','Indie dance','Glitch hop','Chill','Ambient','Dance rock'][i]:name,()=>{
+   if(options.has(name))options.delete(name);else options.add(name);b.classList.toggle('on',options.has(name))
+  },options.has(name))
+ });
+ btn(p,T('Все жанры','All genres'),()=>{options.clear();group.querySelectorAll('button').forEach(b=>b.classList.remove('on'))});
+ btn(p,T('Применить','Apply'),()=>{streamGenres=options;save('streamGenres',[...options]);$('panel').close();tune()})
+}
+function credits(){
+ const p=panel('NoCopyrightSounds');
+ msg(p,T('Перед стримом проверьте условия NCS и скопируйте указание авторства из описания каждого видео.','Before streaming, check the NCS policy and copy the credits from each video description.'));
+ function link(url,name){const l=document.createElement('a');l.href=url;l.target='_blank';l.rel='noopener noreferrer';l.textContent=name;p.append(l)}
+ link('https://ncs.io/usage-policy',T('Условия NCS','NCS usage policy'));
+ stationRows.filter(t=>t.yt).forEach(t=>link('https://www.youtube.com/watch?v='+t.yt,t.title))
+}
+async function ncsTracks(turn){
+ const all=await stations,keys=Object.keys(all).filter(k=>!streamGenres.size||streamGenres.has(k));
+ const lists=await Promise.all(keys.slice(0,Math.min(keys.length,3)).map(async(_,i)=>{
+  const key=keys[(turn+i)%keys.length];
+  try{return (await catalog('list',all[key])).filter(v=>v.channel==='UC_aEa8K-EOJ3D6gOs7HcyNg'&&v.duration>=60&&v.duration<=540&&/NCS\s*[-–—:]?\s*(Copyright Free|Release)/i.test(v.title)).map(videoRow)}catch{return []}
+ }));
+ const results=new Set();
+ for(let j=0;j<100;j++)for(let rows of lists)if(rows[j])results.add(rows[j]);
+ return [...results].slice(0,40)
+}
 fetch('genres.json').then(r=>r.json()).then(d=>genreMap=d).catch(()=>{});
 function properGenre(t,index){
  const spec=genreMap[genreRU[index]];if(!spec)return false;
@@ -122,7 +153,7 @@ function properGenre(t,index){
 }
 async function stationFetch(config,turn){
  const {mood:i,language:lang,genres:gs}=config;
- if(i===7)return tracks.filter(t=>!t.file);
+ if(i===7)return ncsMode?ncsTracks(turn):tracks.filter(t=>!t.file);
  const jobs=[],seed=resolveIds(historyIds).find(t=>t.yt&&t.artist!=='YouTube');
  for(let region of lang?[lang]:['ru','foreign']){
   let ru=region==='ru',keys=gs.length?[gs[turn%gs.length]]:[null];
@@ -151,7 +182,7 @@ async function tune(){
  stationRows=[];stationNote=T('Подбираю музыку…','Finding music…');render();
  const list=await stationFetch({mood,language,genres:[...genres]},round);
  if(stamp!==stationToken||tab!=='radio')return;
- stationRows=list;stationNote=mood===7?T('Pulse Originals · 16 инструментальных треков','Pulse Originals · 16 instrumental tracks'):list.length?'':T('Нет подходящих песен. Попробуйте другой жанр или обновите подборку.','No matches. Try another genre or refresh.');
+ stationRows=list;stationNote=mood===7&&!ncsMode?T('Pulse Originals · 16 инструментальных треков','Pulse Originals · 16 instrumental tracks'):list.length?'':T('Нет подходящих песен. Попробуйте другой жанр или обновите подборку.','No matches. Try another genre or refresh.');
  render()
 }
 let filling=false,refillAfter=0;

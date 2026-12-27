@@ -189,7 +189,14 @@ function render(){
  if(tab==='search'&&searchNote)msg(actions,searchNote);
  if(tab==='search'&&list.length)btn(actions,T('Сохранить подборку','Save playlist'),()=>{let name=$('query').value.trim();if(name.length>60||name.includes('://'))name='YouTube · '+(sets.length+1);selected={name,ids:list.map(t=>t.id)};sets.push(selected);storeLibrary();page('sets')});
  if(tab==='radio'){
-  if(mood!==7){
+  if(mood===7){
+   btn(actions,'Pulse Originals',()=>{ncsMode=false;tune()},!ncsMode);
+   btn(actions,'NCS · YouTube',()=>{ncsMode=true;tune()},ncsMode);
+   if(ncsMode){
+    btn(actions,T('Жанры','Genres')+(streamGenres.size?' · '+streamGenres.size:''),chooseNCS);
+    btn(actions,T('Условия и авторы','Usage and credits'),credits)
+   }
+  }else{
    for(let code of ['ru','foreign'])btn(actions,code==='ru'?T('Русская','Russian'):T('Зарубежная','International'),()=>{language=language===code?'':code;save('radioLang',language);tune()},language===code);
    btn(actions,T('Жанры','Genres')+(genres.size?' · '+genres.size:''),genrePanel,genres.size>0);
    btn(actions,T('Обновить','Refresh'),()=>{round++;tune()})

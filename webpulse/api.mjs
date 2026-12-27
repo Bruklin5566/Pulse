@@ -6,12 +6,27 @@ export function parseResults(html){
  const raw=html.slice(marker.index+marker[0].length).split(';</script>')[0];
  const data=JSON.parse(raw),out=new Map();
  function walk(obj){
-  if(!obj||typeof obj!=='object'||out.size>=48)return;
+  if(!obj||typeof obj!=='object'||out.size>=100)return;
+  const card=obj.lockupViewModel;
+  if(card?.contentType==='LOCKUP_CONTENT_TYPE_VIDEO'){
+   const id=card.contentId,meta=card.metadata?.lockupMetadataViewModel;
+   const title=meta?.title?.content;
+   const line=meta?.metadata?.contentMetadataViewModel?.metadataRows?.[0]?.metadataParts?.[0]?.text;
+   const avatar=meta?.image?.decoratedAvatarViewModel;
+   const channel=avatar?.rendererContext?.commandContext?.onTap?.innertubeCommand?.browseEndpoint?.browseId;
+   const artist=line?.content||avatar?.a11yLabel?.split('"')[1]||'YouTube';
+   const badges=card.contentImage?.thumbnailViewModel?.overlays?.flatMap(o=>o.thumbnailBottomOverlayViewModel?.badges||[])||[];
+   const clock=badges.map(b=>b.thumbnailBadgeViewModel?.text).find(s=>/^\d+(?::\d+){1,2}$/.test(s))||'';
+   const duration=clock.split(':').reduce((n,s)=>n*60+Number(s),0);
+   if(/^[\w-]{11}$/.test(id)&&title&&!out.has(id))out.set(id,{id,title,artist,duration,channel});
+   return
+  }
   let v=obj.videoRenderer||obj.playlistVideoRenderer;
   if(v){
    let id=v.videoId,title=textOf(v.title),artist=textOf(v.ownerText)||textOf(v.shortBylineText)||'YouTube';
    let duration=textOf(v.lengthText).split(':').reduce((n,s)=>n*60+Number(s),0);
-   if(/^[\w-]{11}$/.test(id)&&title&&v.isPlayable!==false)out.set(id,{id,title,artist,duration:duration||0});
+   const channel=(v.ownerText||v.shortBylineText)?.runs?.[0]?.navigationEndpoint?.browseEndpoint?.browseId;
+   if(/^[\w-]{11}$/.test(id)&&title&&v.isPlayable!==false)out.set(id,{id,title,artist,duration:duration||0,channel});
    return
   }
   for(const child of Object.values(obj))walk(child)
