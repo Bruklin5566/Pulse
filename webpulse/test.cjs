@@ -26,6 +26,7 @@ const url=process.argv[2]||'http://127.0.0.1:8799/';
  await click('#results .row button:last-child');assert.equal(await p.locator('#results .row').count(),0);
  await tab('radio');await click('#filters button:nth-child(7)');await p.waitForSelector('#results .row',{timeout:23000});
  console.log('New Year',await p.locator('#results .row').count());assert(await p.evaluate(()=>stationRows.every(t=>holiday.test(t.title))));
+ assert(await p.evaluate(()=>stationRows.some(t=>/[а-яё]/i.test(t.title))&&stationRows.some(t=>!/[а-яё]/i.test(t.title))));
  await click('#filters button:nth-child(8)');assert.equal(await p.locator('#results .row').count(),16);
  await click('#actions button:nth-child(2)');await p.waitForSelector('#results .row',{timeout:22000});
  assert(await p.evaluate(()=>stationRows.length>0&&stationRows.every(t=>t.yt&&/NCS/i.test(t.title))));

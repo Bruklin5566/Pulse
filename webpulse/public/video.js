@@ -164,17 +164,23 @@ async function stationFetch(config,turn){
    if(i===0&&seed&&/[а-яё]/i.test(seed.artist)===ru)term=seed.artist;
    if(i===6&&turn%2)term=ru?'новогодние хиты песни рождество':'christmas classics new year songs';
    let suffix=ru?['русские официальный клип','русские песни аудио','русские хиты'][turn%3]:['official music video','official audio','lyrics'][turn%3];
-   const q=[g,term,suffix].join(' ').trim();
+   const q=i===6&&ru?[g,['новый год песня новогодняя official video','Новый год официальное аудио новогодняя песня topic','новый год песня официальный клип новый год поп'][turn%3]].join(' ').trim():[g,term,suffix].join(' ').trim();
    jobs.push(catalog('search',q).then(rows=>rows.filter(t=>{
     if(t.duration<60||t.duration>600||excluded.test(t.title))return false;
-    if(lang&&/[а-яё]/i.test(t.title+' '+t.artist)!==ru)return false;
+    if((lang||i===6)&&/[а-яё]/i.test(t.title+' '+t.artist)!==ru)return false;
     if(i===6&&!holiday.test(t.title))return false;
     return !gs.length||gs.some(genre=>properGenre(t,genre))
    })).catch(()=>[]))
   }
  }
  const lists=await Promise.all(jobs),all=new Map();
- for(let j=0;j<48;j++)for(let list of lists){let v=list[j];if(v)all.set(v.id,videoRow(v))}
+ const songs=new Set();
+ for(let j=0;j<48;j++)for(let list of lists){
+  let v=list[j];if(!v)continue;
+  const title=v.title.toLowerCase().replace(/\([^()]*\)|\[[^\]]*\]/g,'').trim();
+  if(title.includes(' - ')&&songs.has(title))continue;
+  songs.add(title);all.set(v.id,videoRow(v))
+ }
  return [...all.values()].slice(0,32)
 }
 async function tune(){
