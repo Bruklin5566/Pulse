@@ -1,6 +1,6 @@
 # Pulse Web
 
-[Открыть плеер](https://mypulsemusic.pages.dev/)
+[Открыть плеер](https://mypulsemusic.github.io/) · [Cloudflare Pages](https://mypulsemusic.pages.dev/)
 
 Приложение работает в браузере. В комплект входят 16 инструментальных треков Pulse Originals, русская и английская локализация, радио «Новогодние», поиск, очередь и плейлисты.
 
@@ -22,6 +22,8 @@ AI SOUND использует веса модели Pulse с фильтрами 
 
 ## Развёртывание
 
-Сайт публикуется в существующем проекте Cloudflare Pages. Перед публикацией выполните `node pack.mjs путь-к-полному-Pulse-Setup.exe`. Скрипт проверяет размер и SHA-256 и готовит файлы public/win для /download. Они не хранятся в Git. При смене версии обновите windows.mjs и подпись в public/player.js. После входа через Wrangler запустите `npx wrangler pages deploy public --project-name mypulsemusic --branch staging` для проверки. Для рабочего сайта замените staging на main. [Запасной сайт](https://bruklin5566.github.io/Pulse/) работает из ветки gh-pages. Для него публикуйте содержимое public без win/, сохраняя .nojekyll. API поиска, радио и ссылка на полный установщик используют основной сервер. Данные браузера у каждого адреса свои. При изменении статики увеличьте номер shell в public/offline.js, чтобы браузер установил свежую копию плеера. Ветка pulse-updates используется только приложением для Windows.
+Основной адрес [mypulsemusic.github.io](https://mypulsemusic.github.io/) публикуется из ветки main [репозитория организации](https://github.com/mypulsemusic/mypulsemusic.github.io). Для публикации копируйте файлы из public без win/, сохраняйте .nojekyll и в копии player.js замените имя хоста bruklin5566.github.io на mypulsemusic.github.io. Проверяйте через `node test.cjs https://mypulsemusic.github.io/`. Избранное и файлы между адресами автоматически не переносятся.
+
+Поиск и установщик размещены в проекте Cloudflare Pages. Перед публикацией выполните `node pack.mjs путь-к-полному-Pulse-Setup.exe`. Скрипт проверяет размер и SHA-256 и готовит файлы public/win для /download. Они не хранятся в Git. При смене версии обновите windows.mjs и подпись в public/player.js. После входа через Wrangler запустите `npx wrangler pages deploy public --project-name mypulsemusic --branch staging` для проверки. Для рабочего сайта замените staging на main. [Запасной сайт](https://bruklin5566.github.io/Pulse/) работает из ветки gh-pages. Для него публикуйте содержимое public без win/, сохраняя .nojekyll. API поиска, радио и ссылка на полный установщик используют основной сервер. Данные браузера у каждого адреса свои. При изменении статики увеличьте номер shell в public/offline.js, чтобы браузер установил свежую копию плеера. Ветка pulse-updates используется только приложением для Windows.
 
 Для автономной копии запустите `node portable.mjs путь-к-файлу.html`. Откройте полученный файл в браузере. Для 16 треков Pulse Originals и своих файлов сеть не требуется. Воспроизведение YouTube при открытии с диска может быть недоступно.
