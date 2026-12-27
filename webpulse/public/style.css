@@ -154,4 +154,24 @@ header{position:relative;z-index:9}#suggest{position:absolute;top:calc(100% - 15
 #ytBox:not(.small){max-height:calc(100dvh - 315px)}
 #ytBox:not(.small) iframe{max-height:calc(100dvh - 355px)}
 @media(max-width:740px){#ytBox:not(.small){max-height:calc(100dvh - 375px)}}
-
+#spectrum,#styles{display:none}
+#hero.neon{background:#0b0813}
+#hero.neon :is(#disc,#sea,#water,#frost){visibility:hidden}
+#hero.neon #spectrum{display:block;position:absolute;left:16px;top:63px;width:calc(100% - 32px);height:calc(100% - 116px);border-radius:6px}
+#hero.neon #styles{display:flex;justify-content:center;gap:8px;position:absolute;bottom:12px;width:100%;padding:0 8px;z-index:2}
+#styles button{color:#cdc7de;background:#191622;border:1px solid #392f46;border-radius:16px;padding:6px 12px;min-width:90px;font-size:13px}
+#styles button.on{background:#52132e;color:white;border-color:#ff548b}
+#hero.neon #caption{left:16px;top:12px;bottom:auto;width:calc(100% - 385px);transform:none;text-align:left;padding:0;display:block}
+#hero.neon #caption h1{display:block;font-size:16px;margin:0 0 3px;white-space:nowrap}
+#hero.neon #artist{font-size:13px}
+#hero.neon #badge{display:none}
+#queue .removeQueue,#results .removeQueue{color:#aaa4b3;flex:none}
+#queue .removeQueue:hover,#results .removeQueue:hover{color:#ff4467;background:#ff264e22}
+#queue p{color:var(--muted);text-align:center}
+button:disabled{opacity:.45;cursor:default}
+@media(max-width:740px){
+ #hero.neon #caption{display:none}
+ #styles{gap:4px!important}
+ #styles button{font-size:11px;min-width:0;padding:6px 5px;flex:1}
+ #hero.neon #spectrum{left:9px;top:56px;width:calc(100% - 18px);height:calc(100% - 105px)}
+}

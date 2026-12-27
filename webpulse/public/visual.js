@@ -187,14 +187,90 @@ function motion(t){
  disc.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px)) scale('+pressure*drawSize/size+')';
  if(!flight)lake?.tick(t)
 }
-function view(n){mode=n;$('art').style.opacity=mode?0:1;$('eq').classList.toggle('on',!!mode);$('cover').classList.toggle('on',!mode)}
-$('cover').onclick=()=>{minimize();view(0)};$('eq').onclick=()=>{minimize();view(mode%4+1);notice((en?['Spectrum','Neon','Waves','Orbit']:['Спектр','Неон','Волны','Орбита'])[mode-1])};
+const graph=$('spectrum').getContext('2d'),levels=new Float32Array(48);
+const palettes=[
+ ['#ffbc00','#ff3600','#ff004e','#ff009d','#c400ff','#5830ff','#009aff','#04ffe0'],
+ ['#00ffcb','#009aff','#7724ff','#ff08ee','#ff1272','#ff08ee','#7724ff','#009aff','#00ffcb'],
+ ['#ff056c','#ff0bdf','#7128ff','#00afff','#00ffef','#00ff7b','#d1ff00'],
+ ['#aaff00','#00ff78','#00faff','#0094ff','#7c16ff','#ff00ce','#ff3100','#fff200']
+];
+function neonLabels(){
+ $('styles').replaceChildren();
+ $('styles').setAttribute('aria-label',T('Вид эквалайзера','Visualizer style'));
+ (en?['Bars','Mirror','Wave','Matrix']:['Столбцы','Зеркало','Волна','Матрица']).forEach((name,i)=>{
+  const b=btn($('styles'),name,()=>view(i+1),mode===i+1);
+  b.setAttribute('aria-pressed',String(mode===i+1))
+ })
+}
+function view(n){
+ mode=n;
+ if(n)save('neonStyle',n);
+ positionYT();neonLabels()
+}
+$('cover').onclick=()=>{minimize();view(0)};
+$('eq').onclick=()=>{minimize();view([1,2,3,4].includes(read('neonStyle',1))?read('neonStyle',1):1)};
+neonLabels();
+function paintNeon(t){
+ const g=graph,el=g.canvas,W=el.clientWidth,H=el.clientHeight;
+ if(!W||!H)return;
+ const ratio=Math.min(2,devicePixelRatio);
+ if(el.width!==Math.round(W*ratio)||el.height!==Math.round(H*ratio)){
+  el.width=Math.round(W*ratio);el.height=Math.round(H*ratio);g.setTransform(ratio,0,0,ratio,0,0)
+ }
+ g.clearRect(0,0,W,H);
+ const colors=palettes[mode-1],brush=g.createLinearGradient(0,0,W,0);
+ colors.forEach((c,i)=>brush.addColorStop(i/(colors.length-1),c));
+ const live=!!cur&&!cur.yt&&!!data&&!a.paused;
+ // Embedded video exposes playback state and time, but no audio samples.
+ const phase=cur?.yt&&isPlaying()?t*.003:0;
+ for(let i=0;i<48;i++){
+  const j=Math.round(180**(i/47)),end=Math.round(180**((i+1)/47));
+  let level=0;
+  if(live){
+   for(let b=j;b<Math.max(j+1,end);b++)level=Math.max(level,data[b]/255);
+   level=.035+.93*level
+  }else level=.14+.42*Math.sin(i*.28+.7+phase)**4+.27*Math.sin(i*1.27+.4+phase*.69)**2+.1*Math.sin(i*.91-phase)**2;
+  levels[i]+=(level-levels[i])*(level>levels[i] ? .68 : .28)
+ }
+ const sample=x=>{let k=Math.min(46,x|0);return levels[k]+(levels[k+1]-levels[k])*(x-k)};
+ g.fillStyle=brush;g.strokeStyle=brush;
+ g.globalAlpha=.075;g.fillRect(0,0,W,H);g.globalAlpha=1;
+ for(let j=0;j<=4;j++){g.fillStyle='#ffffff16';g.fillRect(0,(H-1)*j/4,W,1)}
+ if(mode===3){
+  for(let layer=0;layer<3;layer++){
+   g.beginPath();
+   for(let j=0;j<=188;j++){
+    let u=j/188;
+    g.lineTo(W*u,H*.5-H*.48*sample(47*u)*Math.sin(12*Math.PI*u+layer*1.52+5*levels[3]+levels[18]))
+   }
+   for(const [width,alpha] of [[25,.06],[9,.28],[3.2,.97],[1,.85]]){
+    g.lineWidth=width;g.globalAlpha=alpha;g.strokeStyle=width===1?'white':brush;g.stroke()
+   }
+  }
+  g.globalAlpha=1;return
+ }
+ const dx=W/96;
+ g.fillStyle=brush;
+ for(let i=0;i<96;i++){
+  const level=mode===2?levels[i<48?47-i:i-48]:sample(i*47/95);
+  const height=Math.max(3,level*(H-3)),y=(H-height)/(mode===2?2:1),x=(i+.16)*dx;
+  g.globalAlpha=.16;g.fillRect(x-dx*.4,y-3,1.48*dx,height+5);g.globalAlpha=1;
+  if(mode===4){
+   const step=Math.max(5,H/32);
+   for(let b=H;b>y;b-=step)g.fillRect(x,b-step,dx*.68,step*.68)
+  }else{
+   g.fillRect(x,y,dx*.68,height);
+   g.fillStyle='#ffffffb5';g.fillRect(x,y,dx*.68,2);g.fillStyle=brush
+  }
+ }
+}
 const sin=Math.sin,cos=Math.cos,pi=Math.PI;
 function frame(t){
  requestAnimationFrame(frame);if(hero.hidden||!w||t-old<(flight||drag||spring?12:30))return;
  motion(t);old=t;const k=t/1300;
  if(analyser)analyser.getByteFrequencyData(data);
  const amp=i=>!data||a.paused?0:data[i]/255,bass=amp(3);
+ if(mode&&!videoMode){paintNeon(t);return}
  if(lake&&!flight&&!drag&&!spring&&bass>.72&&t-(lake.lastBeat||0)>1050){
   lake.emit(t,.68+.47*bass,false);lake.lastBeat=t
  }
@@ -216,33 +292,6 @@ function frame(t){
  for(let i=0;i<156;i++){
  let o=2*pi*i/156,d=size*.356,L=size*(.009+.018*(1+sin(o*7+k)*cos(o*4-k))+.069*amp(2+Math.floor(Math.abs(78-i)*1.5)));
  ring.beginPath();ring.moveTo(c+d*cos(o),c+d*sin(o));ring.lineTo(c+(d+L)*cos(o),c+(d+L)*sin(o));ring.stroke()}
- if(mode===1){
- for(let j=-24;j<=24;j++){let x=c+j*size*.011,y=size*(.015+.065*(.5+.5*cos(j*.43+k))+.135*amp(2+Math.abs(j)*4))*(1-Math.abs(j)/34);
- ring.beginPath();ring.moveTo(x,c-y);ring.lineTo(x,c+y);ring.stroke()}}
- if(mode>1){
-  const palette=ring.createLinearGradient(0,0,size,0);['#ff3548','#ff097e','#b838ff','#00fff2','#ef5462'].forEach((col,i)=>palette.addColorStop(i/4,col));ring.strokeStyle=palette;
-  const inside=size*.3;ring.save();ring.beginPath();ring.arc(c,c,inside,0,2*pi);ring.clip();
-  if(mode===2){
-   for(let i=-28;i<=28;i++){let z=Math.abs(i),x=c+i*size*.011,L=size*(.035+.055*(1+cos(i*.28+k))+.15*amp(z*3));for(let y=c+inside;y>c+inside-L*2.1;y-=size*.018){ring.beginPath();ring.moveTo(x,y);ring.lineTo(x,y-size*.009);ring.stroke()}}
-  }else if(mode===3){
-   for(let j=0;j<7;j++){ring.beginPath();for(let i=0;i<160;i++){let z=i/160,x=c-inside+z*inside*2,y=c+sin(z*13+k*3+j*.45)*size*(.045+amp(i)*.12)+cos(z*5+j)*size*.035;ring.lineTo(x,y)}ring.globalAlpha=1-j*.105;ring.stroke()}
-  }else{
-   for(let j=0;j<5;j++){ring.beginPath();for(let i=0;i<=100;i++){let o=i*pi/50,L=size*(.09+j*.033+.02*sin(k*2+j+o*6)+amp(Math.abs(i-50))*.055);ring.lineTo(c+L*cos(o),c+L*sin(o))}ring.stroke()}
-  }
-  ring.restore()
- }
  document.querySelector('.brand img').style.transform='scale('+(1+bass*.08)+')'
 }
 fetch('tracks.json',{signal:AbortSignal.timeout(12000)}).then(r=>r.json()).then(list=>{if(!Array.isArray(list)||!list.length)throw Error();return init(list)}).catch(e=>{document.body.inert=false;document.querySelector('#panel .heading button').hidden=true;$('panel').oncancel=ev=>ev.preventDefault();const b=panel(T('Не удалось открыть медиатеку','Library unavailable'));btn(b,T('Повторить','Retry'),()=>location.reload())});
-
-
-
-
-
-
-
-
-
-
-
-

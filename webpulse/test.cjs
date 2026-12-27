@@ -35,7 +35,10 @@ const url=process.argv[2]||'http://127.0.0.1:8799/';
  if(process.env.PULSE_QA)await p.screenshot({path:process.env.PULSE_QA+'/win.jpg',quality:84});
  await p.keyboard.press('Escape');
  await p.setViewportSize({width:390,height:844});
- await click('#play');await p.waitForFunction(()=>a.currentTime>.4);await click('#next');await p.waitForFunction(()=>a.currentTime>.25&&cur.n===1);
+ await click('#play');await p.waitForFunction(()=>a.currentTime>.4);
+ await click('#eq');await p.waitForSelector('#spectrum');
+ for(let i=1;i<=4;i++){await click('#styles button:nth-child('+i+')');await p.waitForTimeout(100);assert(await p.evaluate(n=>mode===n&&levels.some(v=>v>.1),i))}
+ await click('#cover');await click('#next');await p.waitForFunction(()=>a.currentTime>.25&&cur.n===1);
  await click('#sound');await click('#body input[type=checkbox]');await click('#panel .heading button');
  await p.waitForFunction(()=>Number.isFinite(a.duration),null,{timeout:25000});await p.evaluate(()=>{a.currentTime=a.duration-5});await p.waitForFunction(()=>!!fade);await p.waitForFunction(()=>cur.n===2&&!a.paused,null,{timeout:16000});
  await click('#play');console.log('Audio, automatic crossfade, AI sound OK');
@@ -53,9 +56,11 @@ const url=process.argv[2]||'http://127.0.0.1:8799/';
  await p.fill('#query','python programming');await p.waitForSelector('#suggest button');await p.press('#query','Enter');await p.waitForSelector('#results .row');
  console.log('YT metadata',await p.locator('#results .row').count());
  await p.fill('#query','skyline');await p.press('#query','Enter');assert(await p.locator('#results .row').count()>=1);
- await tab('home');for(let i=0;i<4;i++)await click('#eq');assert.equal(await p.locator('#sleep,#mobileSleep,#timer').count(),0);
+ await tab('home');await click('#eq');assert(await p.isVisible('#styles'));assert.equal(await p.locator('#sleep,#mobileSleep,#timer').count(),0);
  await click('#play');await p.waitForFunction(()=>isPlaying());await click('#lang');await p.waitForFunction(()=>document.documentElement.lang==='en');assert(await p.evaluate(()=>isPlaying()));await click('#play');await tab('likes');await p.waitForSelector('#results .row');
  await p.setViewportSize({width:1366,height:768});
+ await click('#eq');await p.waitForTimeout(400);assert(await p.isVisible('#spectrum'));
+ if(process.env.PULSE_QA)await p.screenshot({path:process.env.PULSE_QA+'/neon.jpg',quality:88});await click('#cover');
  await p.setInputFiles('#files',{name:'QA.opus',mimeType:'audio/ogg',buffer:require('node:fs').readFileSync(require('node:path').join(__dirname,'public/audio/air00.opus'))});
  await p.waitForFunction(()=>tab==='mine'&&group().length===1);
  await p.reload();await p.waitForFunction(()=>typeof cur!=='undefined'&&!!cur);await tab('mine');assert.equal(await p.locator('#results .row').count(),1);
@@ -81,24 +86,22 @@ const url=process.argv[2]||'http://127.0.0.1:8799/';
  await tab('radio');await p.evaluate(()=>{stationToken++;stationRows=tracks.slice(0,4);stationNote='';render()});
  await click('#start');await p.waitForSelector('#start.on');await click('#start');assert(await p.evaluate(()=>a.paused));
  await tab('queue');await click('#results .row:first-child button:last-child');assert.equal(await p.locator('#results .row').count(),3);
+ await click('#queue .row:last-child .removeQueue');assert.equal(await p.locator('#results .row').count(),2);
+ await click('#play');await p.waitForFunction(()=>isPlaying());await click('#queue .active .removeQueue');await p.waitForFunction(()=>isPlaying()&&queue.length===1);
+ await click('#queue .removeQueue');assert(await p.evaluate(()=>queue.length===0&&!cur&&a.paused));
+ await p.reload();await p.waitForFunction(()=>!document.body.inert);assert(await p.evaluate(()=>!queue.length&&!cur));
+ await p.evaluate(async()=>{
+  const original=stationBatch;
+  try{
+   stationBatch=async(c,t,i)=>i===0?tracks.slice(0,1):tracks.slice(0,16);
+   page('radio');await tune()
+  }finally{stationBatch=original}
+ });
+ assert.equal(await p.locator('#results .row').count(),16);
+ await click('#start');await p.waitForFunction(()=>!!cur&&queue.length===16);await click('#play');
  await p.route('**/tracks.json',route=>route.fulfill({status:503,body:'offline'}));
  await p.reload();await p.waitForSelector('#panel[open] #body button');await p.unroute('**/tracks.json');await Promise.all([p.waitForEvent('load'),click('#body button')]);await p.waitForFunction(()=>typeof cur!=='undefined'&&!!cur);
  console.log('Radio toggle, queue removal and offline recovery OK');
  assert.deepEqual(errors,[]);console.log('Lists, radio, search, live language switch, EN, persistence OK')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

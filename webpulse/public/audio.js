@@ -86,14 +86,10 @@ function prepareMix(){
  }).catch(()=>{if(fade===ticket)stopMix()})
 }
 function bindAudio(el){
- el.onplaying=()=>{if(el===a&&!cur.yt)record()};
- el.onplay=el.onpause=()=>{if(el===a&&!cur.yt)setPlaying(!a.paused)};
- el.onended=()=>{if(el===a&&!cur.yt){if(fade)finishMix();else ended()}};
- el.ontimeupdate=()=>{if(el===a&&!cur.yt){progress(a.currentTime,a.duration||cur.duration);prepareMix()}};
- el.onloadedmetadata=()=>{if(el===a&&!cur.yt&&isFinite(a.duration)){cur.duration=a.duration;progress(a.currentTime,a.duration)}}
+ el.onplaying=()=>{if(el===a&&cur&&!cur.yt)record()};
+ el.onplay=el.onpause=()=>{if(el===a&&cur&&!cur.yt)setPlaying(!a.paused)};
+ el.onended=()=>{if(el===a&&cur&&!cur.yt){if(fade)finishMix();else ended()}};
+ el.ontimeupdate=()=>{if(el===a&&cur&&!cur.yt){progress(a.currentTime,a.duration||cur.duration);prepareMix()}};
+ el.onloadedmetadata=()=>{if(el===a&&cur&&!cur.yt&&isFinite(a.duration)){cur.duration=a.duration;progress(a.currentTime,a.duration)}}
 }
 bindAudio(spare);applyFX();
-
-
-
-

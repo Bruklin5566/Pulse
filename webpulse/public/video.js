@@ -59,6 +59,7 @@ function positionYT(){
  if(tab!=='home')videoMode=false;
  const show=!!cur?.yt&&videoMode;
  $('ytBox').hidden=!show;
+ $('hero').classList.toggle('neon',!!mode&&!show);
  $('movie').classList.toggle('on',show);
  $('cover').classList.toggle('on',!show&&!mode);
  $('eq').classList.toggle('on',!show&&!!mode)
@@ -127,13 +128,14 @@ const excluded=/trailer|karaoke|podcast|#shorts|review|болливуд|shah ruk
 const ruMood=['популярные песни','бодрые хиты','спокойные песни','музыка для фокуса','песни про любовь','популярные хиты топ чарт','новогодние песни новый год'];
 const intlMood=['popular songs','upbeat dance hits','chill acoustic songs','focus instrumental','romantic love songs','trending music charts','Christmas hits'];
 let genreMap={};
-fetch('genres.json').then(r=>r.json()).then(d=>genreMap=d).catch(()=>{});
+const genreReady=fetch('genres.json').then(r=>r.json()).then(d=>genreMap=d).catch(()=>{});
 function properGenre(t,index){
  const spec=genreMap[genreRU[index]];if(!spec)return false;
  const s=(t.artist+' '+t.title).toLowerCase().replace(/[^\p{L}\d]+/gu,' ');
  return spec.names.some(n=>(' '+s+' ').includes(' '+n+' '))||new RegExp('(?:^| )(?:'+spec.pattern+')(?: |$)','i').test(s)
 }
-async function stationFetch(config,turn){
+async function stationBatch(config,turn,pass){
+ if(config.genres.length)await genreReady;
  const {mood:i,language:lang,genres:gs}=config;
  const jobs=[],seed=resolveIds(historyIds).find(t=>t.yt&&t.artist!=='YouTube');
  for(let region of lang?[lang]:['ru','foreign']){
@@ -142,9 +144,14 @@ async function stationFetch(config,turn){
   for(let key of keys){
    const g=key===null?'':(ru?genreRU:genreEN)[key];
    let term=(ru?ruMood:intlMood)[i];
-   if(i===0&&seed&&/[а-яё]/i.test(seed.artist)===ru)term=seed.artist;
+   if(!pass&&i===0&&seed&&/[а-яё]/i.test(seed.artist)===ru)term=seed.artist;
    if(i===6&&turn%2)term=ru?'новогодние хиты песни рождество':'christmas classics new year songs';
    let suffix=ru?['русские официальный клип','русские песни аудио','русские хиты'][turn%3]:['official music video','official audio','lyrics'][turn%3];
+   if(pass&&key!==null&&i!==6){
+    const names=(genreMap[genreRU[key]]?.names||[]).filter(n=>/[а-яё]/i.test(n)===ru);
+    if(names.length)term=names[(turn+pass-1)%names.length]
+   }
+   if(pass&&i!==6)suffix+=ru?['',' песни',' музыка',' сингл'][pass]:['',' hits',' single',' song'][pass];
    const q=i===6&&ru?[g,['новый год песня новогодняя official video','Новый год официальное аудио новогодняя песня topic','новый год песня официальный клип новый год поп'][turn%3]].join(' ').trim():[g,term,suffix].join(' ').trim();
    jobs.push(catalog('search',q).then(rows=>rows.filter(t=>{
     if(t.duration<60||t.duration>600||excluded.test(t.title))return false;
@@ -164,35 +171,52 @@ async function stationFetch(config,turn){
  }
  return [...all.values()].slice(0,32)
 }
+function appendUnique(target,list,omit){
+ const key=t=>t.title.toLowerCase().replace(/\([^()]*\)|\[[^\]]*\]/g,'').trim();
+ const names=new Set(target.map(key)),ids=new Set(target.map(t=>t.id));
+ for(const t of list){
+  const name=key(t);
+  if(ids.has(t.id)||omit?.has(t.id)||(name.includes(' - ')&&names.has(name)))continue;
+  target.push(t);ids.add(t.id);names.add(name)
+ }
+}
+async function collectStation(config,turn,valid,added,existing=[]){
+ const all=[...existing],base=all.length;
+ for(let pass=0;pass<4&&valid()&&all.length-base<14;pass++){
+  const rows=await stationBatch(config,turn+pass,pass);
+  if(!valid())return;
+  const before=all.length;
+  appendUnique(all,rows,config.excluded);
+  if(all.length>before)added(all.slice(before,base+32));
+  if(config.mood===6&&pass===2)break
+ }
+}
 async function tune(){
- const stamp=++stationToken;
+ const stamp=++stationToken,config={mood,language,genres:[...genres]};
+ const valid=()=>stamp===stationToken&&tab==='radio';
  stationRows=[];stationNote=T('Подбираю музыку…','Finding music…');render();
- const list=await stationFetch({mood,language,genres:[...genres]},round);
- if(stamp!==stationToken||tab!=='radio')return;
- stationRows=list;stationNote=list.length?'':T('Нет подходящих песен. Попробуйте другой жанр или обновите подборку.','No matches. Try another genre or refresh.');
+
+ await collectStation(config,round,valid,rows=>{
+  const started=currentStation()&&runningConfig.stamp===stamp?runningConfig:null;
+  if(started)appendUnique(queue,rows,started.excluded);
+  appendUnique(stationRows,rows,started?.excluded);
+  stationNote='';render();if(started)storeLibrary()
+ });
+ if(!valid())return;
+ stationNote=stationRows.length?'':T('Нет подходящих песен. Попробуйте другой жанр или обновите подборку.','No matches. Try another genre or refresh.');
  render()
 }
 let filling=false,refillAfter=0;
-setInterval(async()=>{
- if(!radio||!isPlaying()||filling||!runningConfig||queue.indexOf(cur)<queue.length-4||Date.now()<refillAfter)return;
+async function refill(){
+ if(!radio||filling||!runningConfig||queue.indexOf(cur)<queue.length-8||Date.now()<refillAfter)return;
  const cfg=runningConfig;filling=true;
  try{
-  let rows=await stationFetch(cfg,++round);
-  if(!radio||cfg!==runningConfig)return;
-  queue.push(...rows.filter(t=>!queue.includes(t)));if(queue.indexOf(cur)>90)queue.splice(0,60);
-  storeLibrary();render()
- }finally{filling=false;refillAfter=Date.now()+16000}
-},3000);
-
-
-
-
-
-
-
-
-
-
-
-
-
+  await collectStation(cfg,++cfg.round,()=>radio&&cfg===runningConfig,rows=>{
+   appendUnique(queue,rows,cfg.excluded);
+   if(queue.indexOf(cur)>90)queue.splice(0,60);
+   if(currentStation())appendUnique(stationRows,rows,cfg.excluded);
+   storeLibrary();render()
+  },queue)
+ }finally{filling=false;if(cfg===runningConfig)refillAfter=Date.now()+16000}
+}
+setInterval(refill,3000);
