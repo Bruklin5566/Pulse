@@ -6,3 +6,4 @@ node_modules/
 *.jpg
 __pycache__/
 
+public/win/

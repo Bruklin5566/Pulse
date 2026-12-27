@@ -20,3 +20,14 @@ test('Check all bundled tracks and network dimensions',()=>{
  for(const t of list){assert.match(t.id,/^local:air\d\d$/);assert.ok(fs.statSync('public/audio/'+t.id.slice(6)+'.opus').size>1024)}
  const [w,b,v]=JSON.parse(fs.readFileSync('public/model.json'));assert.equal(w.length,6);assert.equal(b.length,v.length);assert.equal(w[0].length,b.length)
 });
+
+
+import {range,size} from './windows.mjs';
+test('Full installer, resume, suffix and invalid ranges',()=>{
+ assert.deepEqual(range(null),[0,size-1]);
+ assert.deepEqual(range('bytes=8388590-8388620'),[8388590,8388620]);
+ assert.deepEqual(range('bytes=1-'),[1,size-1]);
+ assert.deepEqual(range('bytes=-30'),[size-30,size-1]);
+ for(const bad of ['bytes=4-3','bytes=999999999-','bytes=-0','bytes=-','bytes=foo'])assert.equal(range(bad),null)
+});
+

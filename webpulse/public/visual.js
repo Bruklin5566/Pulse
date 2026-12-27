@@ -2,15 +2,16 @@ for(let i=0;i<17;i++){let f=document.createElement('i');f.textContent=i%3?'·':'
 const disc=$('disc'),hero=$('hero'),bg=$('sea').getContext('2d'),ring=$('ring').getContext('2d');
 let w,h,size,scale,dx=0,dy=0,vx=0,vy=0,tx=0,ty=0,drag=null,pressure=1,old=0,waves=[];
 function resize(){
- if(hero.hidden)return;
+ if(!hero.clientWidth||!hero.clientHeight||getComputedStyle(disc).display==='none'){w=0;return}
  w=hero.clientWidth;h=hero.clientHeight;scale=Math.min(2,devicePixelRatio);
- size=Math.min(w*.95,h*.69,650);
+ size=tab==='home'?Math.min(w*.95,h*.72,650):Math.min(h*.98,w*.32,290);
  disc.style.width=disc.style.height=size+'px';
  for(let [c,x,y] of [[bg,w,h],[ring,size,size]]){c.canvas.width=x*scale;c.canvas.height=y*scale;c.setTransform(scale,0,0,scale,0,0)}
 }
 new ResizeObserver(resize).observe(hero);
+new MutationObserver(resize).observe($('ytBox'),{attributes:true,attributeFilter:['hidden','class']});
 function wave(){waves.push([dx+w/2,dy+h*.46,performance.now()]);if(waves.length>7)waves.shift()}
-disc.onpointerdown=e=>{drag=[e.clientX-dx,e.clientY-dy];disc.setPointerCapture(e.pointerId);wave()};
+disc.onpointerdown=e=>{if(tab!=='home')return;drag=[e.clientX-dx,e.clientY-dy];disc.setPointerCapture(e.pointerId);wave()};
 disc.onpointermove=e=>{if(!drag)return;let maxX=w/2-size*.36,maxY=h*.32-size*.31;
  tx=Math.max(-maxX,Math.min(maxX,e.clientX-drag[0]));ty=Math.max(-maxY,Math.min(maxY,e.clientY-drag[1]));
  if(performance.now()-(waves.at(-1)?.[2]||0)>160)wave()};
@@ -32,7 +33,12 @@ function frame(t){
  bg.beginPath();bg.globalAlpha=.12+.2*(i/42);bg.lineWidth=.8;
  for(let x=0;x<=w+6;x+=6){let u=x/w;
  let y=h*(.54+.13*sin(u*5.8+k*.4+i*.056)+.065*cos(u*11-k*.64+i*.045)+.035*sin(17*u+k+i*.07))+(i-20)*1.9;
- bg.lineTo(x,y+dy*.35)}bg.stroke()}
+ y+=dy*.35;
+ for(const [cx,cy,b] of waves){
+  const f=(t-b)/1350,d=Math.hypot(x-cx,y-cy)-size*.28-f*w*.52;
+  if(Math.abs(d)<85)y+=13*(1-f)*Math.sin(d*.12)*Math.exp(-d*d/2400)
+ }
+ bg.lineTo(x,y)}bg.stroke()}
  for(let j=0;j<66;j++){let x=(.5+.5*sin(j*671))*w,y=(j*337+t*.016*(.25+(j%6)/6))%h;bg.fillStyle=j%3?'#ff7188':'#fff';bg.globalAlpha=.32+.26*sin(j+k*2);bg.beginPath();bg.arc(x,y,.5+j%4*.33,0,2*pi);bg.fill()}
  waves=waves.filter(([x,y,b])=>t-b<1350);for(let [x,y,b] of waves){let f=(t-b)/1350;
  bg.globalAlpha=(1-f)*.75;bg.lineWidth=2;bg.beginPath();bg.arc(x,y,size*.28+f*w*.52,0,2*pi);bg.stroke()}
@@ -59,6 +65,12 @@ function frame(t){
  }
  document.querySelector('.brand img').style.transform='scale('+(1+bass*.08)+')'
 }
-fetch('tracks.json').then(r=>r.json()).then(init).catch(e=>{console.error(e);notice(T('Не удалось открыть медиатеку. Обновите страницу.','Could not open library. Reload this page.'))});
+fetch('tracks.json',{signal:AbortSignal.timeout(12000)}).then(r=>r.json()).then(list=>{if(!Array.isArray(list)||!list.length)throw Error();return init(list)}).catch(e=>{document.body.inert=false;document.querySelector('#panel .heading button').hidden=true;$('panel').oncancel=ev=>ev.preventDefault();const b=panel(T('Не удалось открыть медиатеку','Library unavailable'));btn(b,T('Повторить','Retry'),()=>location.reload())});
+
+
+
+
+
+
 
 

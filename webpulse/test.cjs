@@ -9,12 +9,18 @@ const url=process.argv[2]||'http://127.0.0.1:8799/';
  p.on('console',e=>{if(e.type()==='error')console.log(e.text().slice(0,100))});
  p.on('response',r=>{if(r.status()>=400)console.log(r.status(),r.url().slice(0,120))});
  const click=key=>p.click(key),tab=k=>click('[data-tab="'+k+'"]');
- await p.goto(url,{timeout:60000});await p.waitForSelector('#queue .row',{state:'attached',timeout:30000});
+ await p.goto(url,{timeout:60000});await p.waitForFunction(()=>!document.body.inert&&!!cur,null,{timeout:30000});
  for(const [width,height] of [[1366,768],[390,844],[320,640]]){
   await p.setViewportSize({width,height});await p.waitForTimeout(350);
   if(process.env.PULSE_QA)await p.screenshot({path:process.env.PULSE_QA+'/'+width+'.jpg',quality:82});
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  }
+ await click('#download');assert.equal(await p.getAttribute('#body a','href'),'/download');await p.keyboard.press('Escape');
+ await p.setViewportSize({width:1366,height:768});await tab('radio');await p.waitForSelector('#hero.compact');await p.waitForTimeout(600);
+ if(process.env.PULSE_QA)await p.screenshot({path:process.env.PULSE_QA+'/radio.jpg',quality:84});
+ await tab('home');await click('#download');await p.waitForSelector('#body .soon');
+ if(process.env.PULSE_QA)await p.screenshot({path:process.env.PULSE_QA+'/win.jpg',quality:84});
+ await p.keyboard.press('Escape');
  await p.setViewportSize({width:390,height:844});
  await click('#play');await p.waitForFunction(()=>a.currentTime>.4);await click('#next');await p.waitForFunction(()=>a.currentTime>.25&&cur.n===1);
  await click('#sound');await click('#body input[type=checkbox]');await click('#panel .heading button');
@@ -27,21 +33,19 @@ const url=process.argv[2]||'http://127.0.0.1:8799/';
  await tab('radio');await click('#filters button:nth-child(7)');await p.waitForSelector('#results .row',{timeout:23000});
  console.log('New Year',await p.locator('#results .row').count());assert(await p.evaluate(()=>stationRows.every(t=>holiday.test(t.title))));
  assert(await p.evaluate(()=>stationRows.some(t=>/[а-яё]/i.test(t.title))&&stationRows.some(t=>!/[а-яё]/i.test(t.title))));
- await click('#filters button:nth-child(8)');assert.equal(await p.locator('#results .row').count(),16);
- await click('#actions button:nth-child(2)');await p.waitForSelector('#results .row',{timeout:22000});
- assert(await p.evaluate(()=>stationRows.length>0&&stationRows.every(t=>t.yt&&/NCS/i.test(t.title))));
- await click('#actions button:nth-child(4)');await p.waitForSelector('#body a');await p.keyboard.press('Escape');
+ assert.equal(await p.locator('#filters button').count(),7);assert(!/стример|streamer/i.test(await p.innerText('body')));
+ await tab('mine');await click('#actions button:nth-child(2)');assert.equal(await p.locator('#results .row').count(),16);
  await p.fill('#query','https://www.youtube.com/playlist?list=PLRBp0Fe2GpgmsW46rJyudVFlY6IYjFBIK');await p.press('#query','Enter');
  await p.waitForFunction(()=>searchRows.length>1);console.log('Playlist metadata',await p.locator('#results .row').count());
  await p.fill('#query','python programming');await p.waitForSelector('#suggest button');await p.press('#query','Enter');await p.waitForSelector('#results .row');
  console.log('YT metadata',await p.locator('#results .row').count());
  await p.fill('#query','skyline');await p.press('#query','Enter');assert(await p.locator('#results .row').count()>=1);
- await tab('home');for(let i=0;i<4;i++)await click('#eq');await click('#mobileSleep');await click('#minutes button');assert(await p.locator('#mobileSleep.on').count());
- await click('#lang');await p.waitForFunction(()=>document.documentElement.lang==='en');await tab('likes');await p.waitForSelector('#results .row');
+ await tab('home');for(let i=0;i<4;i++)await click('#eq');assert.equal(await p.locator('#sleep,#mobileSleep,#timer').count(),0);
+ await click('#play');await p.waitForFunction(()=>isPlaying());await click('#lang');await p.waitForFunction(()=>document.documentElement.lang==='en');assert(await p.evaluate(()=>isPlaying()));await click('#play');await tab('likes');await p.waitForSelector('#results .row');
  await p.setViewportSize({width:1366,height:768});
  await p.setInputFiles('#files',{name:'QA.opus',mimeType:'audio/ogg',buffer:require('node:fs').readFileSync(require('node:path').join(__dirname,'public/audio/air00.opus'))});
  await p.waitForFunction(()=>tab==='mine'&&group().length===1);
- await p.reload();await p.waitForFunction(()=>!!cur);await tab('mine');assert.equal(await p.locator('#results .row').count(),1);
+ await p.reload();await p.waitForFunction(()=>typeof cur!=='undefined'&&!!cur);await tab('mine');assert.equal(await p.locator('#results .row').count(),1);
  await p.route('https://i.ytimg.com/vi/abcdefghijk/*',route=>route.fulfill({path:require('node:path').join(__dirname,'public/logo.png'),contentType:'image/png'}));
  await p.evaluate(()=>{window.YT={Player:class{
   constructor(id,opts){this.opts=opts;this.state=2;setTimeout(()=>opts.events.onReady({target:this}),10)}
@@ -52,14 +56,33 @@ const url=process.argv[2]||'http://127.0.0.1:8799/';
  }}});
  await p.fill('#query','https://youtu.be/abcdefghijk');await p.press('#query','Enter');
  await p.waitForFunction(()=>cur.yt==='abcdefghijk'&&isPlaying());
+ await tab('queue');await p.waitForSelector('#ytBox.small');
+ assert(await p.evaluate(()=>$('ytBox').getBoundingClientRect().bottom<=$('library').getBoundingClientRect().top));
+ await tab('home');
  await click('#cover');await p.waitForSelector('#ytBox.small');await click('#movie');await click('#play');
  assert.equal(await p.evaluate(()=>isPlaying()),false);
  await click('#ytControls button:last-child');
  assert.equal(await p.locator('#ytBox').isHidden(),true);
  console.log('File persistence, simulated YouTube controls OK');
- assert.deepEqual(errors,[]);console.log('Lists, radio, search, timer, EN, persistence OK')
+ await tab('radio');await p.evaluate(()=>{stationToken++;stationRows=tracks.slice(0,4);stationNote='';render()});
+ await click('#start');await p.waitForSelector('#start.on');await click('#start');assert(await p.evaluate(()=>a.paused));
+ await tab('queue');await click('#results .row:first-child button:last-child');assert.equal(await p.locator('#results .row').count(),3);
+ await p.route('**/tracks.json',route=>route.fulfill({status:503,body:'offline'}));
+ await p.reload();await p.waitForSelector('#panel[open] #body button');await p.unroute('**/tracks.json');await Promise.all([p.waitForEvent('load'),click('#body button')]);await p.waitForFunction(()=>typeof cur!=='undefined'&&!!cur);
+ console.log('Radio toggle, queue removal and offline recovery OK');
+ assert.deepEqual(errors,[]);console.log('Lists, radio, search, live language switch, EN, persistence OK')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
+
+
+
+
+
+
+
+
+
+
 
 
 

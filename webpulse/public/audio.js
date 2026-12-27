@@ -70,7 +70,7 @@ function finishMix(){
  const t=fade.track;fade=null;[a,spare]=[spare,a];spare.pause();cur=t;stopMix();showInfo();record();setPlaying(!a.paused);progress(a.currentTime,a.duration)
 }
 function prepareMix(){
- if(!ctx||cur?.yt||a.paused||untilEnd||repeat||shuffle||queue.length<2||!Number.isFinite(a.duration)||fade)return;
+ if(!ctx||cur?.yt||a.paused||repeat||shuffle||queue.length<2||!Number.isFinite(a.duration)||fade)return;
  const t=upcoming(1),left=a.duration-a.currentTime;
  if(!t||t.yt||left>15)return;
  if(spare.dataset.key!==t.id){
@@ -93,5 +93,7 @@ function bindAudio(el){
  el.onloadedmetadata=()=>{if(el===a&&!cur.yt&&isFinite(a.duration)){cur.duration=a.duration;progress(a.currentTime,a.duration)}}
 }
 bindAudio(spare);applyFX();
+
+
 
 
