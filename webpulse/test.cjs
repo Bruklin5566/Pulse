@@ -16,9 +16,22 @@ const url=process.argv[2]||'http://127.0.0.1:8799/';
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  }
  await click('#download');assert.equal(await p.getAttribute('#body a','href'),'/download');await p.keyboard.press('Escape');
- await p.setViewportSize({width:1366,height:768});await tab('radio');await p.waitForSelector('#hero.compact');await p.waitForTimeout(600);
+ await p.setViewportSize({width:1366,height:768});await p.waitForTimeout(300);
+ assert.equal(await p.innerText('#download'),'Скачать для ПК');
+ assert(await p.isVisible('#side'));assert.equal(await p.locator('#queue .row').count(),16);
+ const rect=await p.locator('#disc').boundingBox();
+ const origin=await p.evaluate(()=>$('water').toDataURL());
+ await p.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);await p.mouse.down();await p.waitForTimeout(200);
+ await p.mouse.move(rect.x+rect.width/2+120,rect.y+rect.height/2+40,{steps:8});await p.waitForTimeout(140);
+ assert(await p.evaluate(()=>pressure<.9&&dx>95&&dy>28));
+ assert.notEqual(await p.evaluate(()=>$('water').toDataURL()),origin);
+ if(process.env.PULSE_QA)await p.screenshot({path:process.env.PULSE_QA+'/drag.jpg',quality:88});
+ await p.mouse.up();await p.waitForFunction(()=>!spring&&dx===0&&pressure===1);
+ await tab('radio');await p.waitForTimeout(180);assert(await p.evaluate(()=>progressHome>0&&progressHome<1));
+ await tab('home');await p.waitForFunction(()=>!flight&&progressHome===1);
+ await tab('radio');await p.waitForSelector('#hero.compact');await p.waitForTimeout(600);
  if(process.env.PULSE_QA)await p.screenshot({path:process.env.PULSE_QA+'/radio.jpg',quality:84});
- await tab('home');await click('#download');await p.waitForSelector('#body .soon');
+ await tab('home');await p.waitForFunction(()=>!flight);await click('#download');await p.waitForSelector('#body .soon');
  if(process.env.PULSE_QA)await p.screenshot({path:process.env.PULSE_QA+'/win.jpg',quality:84});
  await p.keyboard.press('Escape');
  await p.setViewportSize({width:390,height:844});
@@ -56,10 +69,11 @@ const url=process.argv[2]||'http://127.0.0.1:8799/';
  }}});
  await p.fill('#query','https://youtu.be/abcdefghijk');await p.press('#query','Enter');
  await p.waitForFunction(()=>cur.yt==='abcdefghijk'&&isPlaying());
- await tab('queue');await p.waitForSelector('#ytBox.small');
- assert(await p.evaluate(()=>$('ytBox').getBoundingClientRect().bottom<=$('library').getBoundingClientRect().top));
- await tab('home');
- await click('#cover');await p.waitForSelector('#ytBox.small');await click('#movie');await click('#play');
+ assert(await p.isHidden('#ytBox'));await tab('queue');await p.waitForFunction(()=>!flight);
+ assert(await p.isHidden('#ytBox'));await tab('home');await p.waitForFunction(()=>!flight);
+ await click('#movie');assert(await p.isVisible('#ytBox'));await click('#cover');
+ assert(await p.isHidden('#ytBox'));assert(await p.evaluate(()=>isPlaying()));
+ await click('#movie');await click('#play');
  assert.equal(await p.evaluate(()=>isPlaying()),false);
  await click('#ytControls button:last-child');
  assert.equal(await p.locator('#ytBox').isHidden(),true);
@@ -73,6 +87,8 @@ const url=process.argv[2]||'http://127.0.0.1:8799/';
  assert.deepEqual(errors,[]);console.log('Lists, radio, search, live language switch, EN, persistence OK')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
+
+
 
 
 

@@ -54,16 +54,19 @@ async function find(){
  }else searchNote=failed?T('YouTube сейчас недоступен. Попробуйте позже.','YouTube is unavailable. Please retry.'):searchRows.length?'':T('Ничего не найдено','No matches');
  render()
 }
-let yt=null,ytGeneration=0,apiReady=null,mini=false,logged=false;
+let yt=null,ytGeneration=0,apiReady=null,videoMode=false,logged=false;
 function positionYT(){
- if(!cur?.yt)return;
- $('ytBox').classList.toggle('small',tab!=='home'||mini);
- $('movie').classList.toggle('on',!mini&&tab==='home'&&!$('ytBox').hidden)
+ if(tab!=='home')videoMode=false;
+ const show=!!cur?.yt&&videoMode;
+ $('ytBox').hidden=!show;
+ $('movie').classList.toggle('on',show);
+ $('cover').classList.toggle('on',!show&&!mode);
+ $('eq').classList.toggle('on',!show&&!!mode)
 }
 function stopYT(){
- ytGeneration++;yt?.destroy?.();yt=null;logged=false;$('ytBox').hidden=true;$('ytStatus').replaceChildren();
+ videoMode=false;ytGeneration++;yt?.destroy?.();yt=null;logged=false;$('ytBox').hidden=true;$('ytStatus').replaceChildren();
  let host=document.createElement('div');host.id='yt';$('ytBox').replaceChildren(host,$('ytStatus'),$('ytControls'));
- $('movie').classList.remove('on')
+ positionYT()
 }
 function embedAPI(){
  if(window.YT?.Player)return Promise.resolve();
@@ -75,13 +78,14 @@ function embedAPI(){
  return apiReady
 }
 function ytError(t){
+ if(!videoMode)notice(T('YouTube недоступен. Откройте «Видео» для проверки.','YouTube unavailable. Open Video to check.'));
  wantPlayback=false;
  const p=$('ytStatus');p.replaceChildren();msg(p,T('Встраивание недоступно или нужна проверка YouTube.','Embedding unavailable or YouTube requires verification.'));
  let link=document.createElement('a');link.href='https://www.youtube.com/'+(t.list?'playlist?list='+t.list:'watch?v='+t.yt);link.textContent=T('Открыть YouTube','Open YouTube');link.target='_blank';link.rel='noopener noreferrer';p.append(link);
  btn(p,T('Повторить','Retry'),()=>load(t));btn(p,T('Следующая','Next'),()=>step(1));setPlaying(false)
 }
 async function openYT(t){
- const ticket=++ytGeneration;mini=false;setPlaying(true);$('ytBox').hidden=false;positionYT();$('ytStatus').textContent=T('Подключение…','Connecting…');
+ const ticket=++ytGeneration;setPlaying(true);positionYT();$('ytStatus').textContent=T('Подключение…','Connecting…');
  try{
  await embedAPI();if(ticket!==ytGeneration)return;
  let vars={origin:location.origin,playsinline:1,controls:1,rel:0};if(t.list){vars.listType='playlist';vars.list=t.list}
@@ -96,6 +100,11 @@ async function openYT(t){
   }
   if(ev.data===0){if(t.list&&!repeat&&ev.target.getPlaylistIndex()<(ev.target.getPlaylist()||[]).length-1)return;ended()}
  },
+ onAutoplayBlocked:()=>{
+  if(ticket!==ytGeneration)return;
+  wantPlayback=false;setPlaying(false);
+  notice(T('Браузер остановил запуск. Нажмите ▶ или откройте «Видео».','Autoplay blocked. Press Play or open Video.'))
+ },
  onError:()=>{if(ticket===ytGeneration)ytError(t)}
  }})
  }catch{if(ticket===ytGeneration)ytError(t)}
@@ -103,16 +112,15 @@ async function openYT(t){
 setInterval(()=>{if(cur?.yt&&yt?.getCurrentTime)progress(yt.getCurrentTime(),yt.getDuration()||cur.duration)},500);
 $('movie').onclick=()=>{
  if(!cur)return;
- if(cur.yt){page('home');wantPlayback=true;if($('ytBox').hidden)openYT(cur);else{mini=false;positionYT()}}
+ if(cur.yt){page('home');videoMode=true;positionYT();if(!yt&&!wantPlayback){wantPlayback=true;openYT(cur)}}
  else{query.focus();notice(T('Найдите видео или вставьте ссылку YouTube','Search or paste a YouTube link'))}
 };
 function videoControls(){
  $('ytControls').replaceChildren();
- btn($('ytControls'),T('Развернуть','Expand'),()=>{mini=false;page('home')},false,'disc');
-btn($('ytControls'),T('Закрыть','Close'),()=>{stopYT();setPlaying(false)},false,'close');
+ btn($('ytControls'),T('Закрыть видео','Close video'),()=>{minimize();view(0)},false,'close')
 }
 videoControls();
-function minimize(){if(cur?.yt){mini=true;positionYT()}}
+function minimize(){videoMode=false;positionYT()}
 
 const holiday=/нов(?:ый|ым|ого|ому)\s+год|новогод|рождеств|снегуроч|дед мороз|ёлочк|елочк|бубенц|три белых коня|пять минут|звенит январская|christmas|xmas|new year|jingle|let it snow|santa claus|winter wonderland|feliz navidad|silent night|auld lang syne/i;
 const excluded=/trailer|karaoke|podcast|#shorts|review|болливуд|shah rukh|bollywood|full audio song|мультфильм|караоке|подкаст|разбор|сборник|урок|интервью|обзор|новости/i;
@@ -175,6 +183,10 @@ setInterval(async()=>{
   storeLibrary();render()
  }finally{filling=false;refillAfter=Date.now()+16000}
 },3000);
+
+
+
+
 
 
 

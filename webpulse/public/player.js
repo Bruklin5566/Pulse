@@ -50,15 +50,15 @@ function translate(){
  nav.forEach((b,i)=>label(b,labels[i]));$('query').placeholder='Song, artist or YouTube link';
  document.querySelector('.lang small').textContent='Library';
  document.querySelector('#search button:last-child').textContent='Search';
- for(let [k,t] of Object.entries({download:'Download',paste:'Paste',cover:'Cover',eq:'Visualizer',movie:'Video',start:'Play',add:'Add files'}))label($(k),t);
- for(let [k,t] of Object.entries({download:'Download',paste:'Paste',like:'Favorite',prev:'Previous',next:'Next',play:'Play',repeat:'Repeat',shuffle:'Shuffle',mute:'Volume'}))$(k).title=t;
+ for(let [k,t] of Object.entries({download:'Download for PC',paste:'Paste',cover:'Cover',eq:'Visualizer',movie:'Video',start:'Play',add:'Add files'}))label($(k),t);
+ for(let [k,t] of Object.entries({download:'Download for PC',paste:'Paste',like:'Favorite',prev:'Previous',next:'Next',play:'Play',repeat:'Repeat',shuffle:'Shuffle',mute:'Volume'}))$(k).title=t;
  $('lang').textContent='EN | RU'
  }else{
   document.documentElement.lang='ru';document.title='Pulse — твоя музыка';
   nav.forEach((b,i)=>label(b,labels[i]));$('query').placeholder='Песня, исполнитель или ссылка YouTube';
   document.querySelector('.lang small').textContent='Медиатека';document.querySelector('#search button:last-child').textContent='Найти';
-  for(const [k,t] of Object.entries({download:'Скачать',paste:'Вставить',cover:'Обложка',eq:'Эквалайзер',movie:'Видео',add:'Добавить файлы'}))label($(k),t);
-  for(const [k,t] of Object.entries({download:'Скачать',paste:'Вставить',like:'В любимые',prev:'Предыдущая',next:'Следующая',repeat:'Повторить',shuffle:'Перемешать',mute:'Звук'}))$(k).title=t;
+  for(const [k,t] of Object.entries({download:'Скачать для ПК',paste:'Вставить',cover:'Обложка',eq:'Эквалайзер',movie:'Видео',add:'Добавить файлы'}))label($(k),t);
+  for(const [k,t] of Object.entries({download:'Скачать для ПК',paste:'Вставить',like:'В любимые',prev:'Предыдущая',next:'Следующая',repeat:'Повторить',shuffle:'Перемешать',mute:'Звук'}))$(k).title=t;
   $('lang').textContent='RU | EN'
  }
  $('query').setAttribute('aria-label',T('Поиск','Search'));
@@ -145,7 +145,7 @@ function play(){if(!cur)return;if(cur.yt){wantPlayback=true;if(!yt)openYT(cur);e
  a.play().catch(e=>{if(e.name==='AbortError')return;setPlaying(false);notice(T('Ошибка воспроизведения. Проверьте сеть и формат файла.','Check your connection and audio format.'))})
 }
 function pause(){wantPlayback=false;stopMix();a.pause();if(cur?.yt&&!yt)stopYT();else yt?.pauseVideo?.();setPlaying(false)}
-function toggle(){if(cur?.yt?isPlaying()||(!yt?.getPlayerState&&wantPlayback&&!$('ytBox').hidden):!a.paused||(wantPlayback&&!a.getAttribute('src')))pause();else play()}
+function toggle(){if(cur?.yt?isPlaying()||(!yt?.getPlayerState&&wantPlayback):!a.paused||(wantPlayback&&!a.getAttribute('src')))pause();else play()}
 function upcoming(d){let i=queue.indexOf(cur);if(shuffle&&d>0&&queue.length>1)i+=Math.floor(Math.random()*(queue.length-1));return queue[(i+d+queue.length)%queue.length]}
 function step(d){load(upcoming(d))}
 function ended(){if(repeat){if(cur.yt)yt.seekTo(0,true);else a.currentTime=0;play()}else step(1)}
@@ -206,6 +206,8 @@ function rows(el,list,fixed){
 function isPlaying(){return cur?.yt?yt?.getPlayerState?.()===1:!a.paused}
 
 function render(){
+ document.querySelector('#side h2').textContent=labels[4];$('count').textContent=queue.length;
+ rows($('queue'),queue,true);
  if(tab==='home')return;
  let list=group(),box=$('results'),actions=$('actions');actions.replaceChildren();updateStart(isPlaying());
  $('heading').textContent=tab==='search'?T('Поиск','Search'):tab==='sets'&&selected?selected.name:labels[nav.findIndex(b=>b.dataset.tab===tab)];
@@ -241,9 +243,9 @@ function render(){
  })[tab]||T('В подборке пока нет песен.','No tracks yet.'))
 }
 function page(k){
- tab=k;if(cur){$('badge').textContent=radio?labels[1]+' · '+stationName:T('Твой Pulse','Your Pulse');setPlaying(isPlaying())}$('hero').classList.toggle('compact',k!=='home');$('library').classList.toggle('radio',k==='radio');$('library').hidden=k==='home';nav.forEach(b=>b.classList.toggle('on',b.dataset.tab===k));$('filters').replaceChildren();
+ tab=k;if(cur){$('badge').textContent=radio?labels[1]+' · '+stationName:T('Твой Pulse','Your Pulse');setPlaying(isPlaying())}$('library').classList.toggle('radio',k==='radio');nav.forEach(b=>b.classList.toggle('on',b.dataset.tab===k));$('filters').replaceChildren();
  if(k==='radio')moods.forEach((v,i)=>btn($('filters'),v,()=>{mood=i;round=0;page(k)},i===mood));
- $('library').scrollTop=0;render();resize();positionYT();if(k==='radio')tune()
+ $('library').scrollTop=0;render();goStage(k);positionYT();if(k==='radio')tune()
 }
 nav.forEach(b=>b.onclick=()=>{selected=null;page(b.dataset.tab)});
 $('start').onclick=()=>{
@@ -308,6 +310,8 @@ $('download').onclick=()=>{
  android.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></svg>Android <span>'+T('Скоро','Coming soon')+'</span>';
  body.append(win,android)
 };
+
+
 
 
 

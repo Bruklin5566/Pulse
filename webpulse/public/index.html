@@ -13,13 +13,13 @@
 <button data-tab="mine" data-i="note">Моя музыка</button>
 <button data-tab="sets" data-i="list">Плейлисты</button></nav>
 <div class="space"></div>
-<button id="download" data-i="download" title="Скачать">Скачать</button><button id="add" data-i="plus">Добавить файлы</button><input id="files" type="file" accept="audio/*" multiple hidden>
+<button id="download" data-i="download" title="Скачать для ПК">Скачать для ПК</button><button id="add" data-i="plus">Добавить файлы</button><input id="files" type="file" accept="audio/*" multiple hidden>
 
 </aside>
 <main>
 <header><form id="search"><span data-i="search"></span><input type="search" id="query" placeholder="Песня, исполнитель или ссылка YouTube" autocomplete="off" aria-label="Поиск"><button type="button" id="paste" title="Вставить" data-i="list">Вставить</button><button>Найти</button></form><div id="suggest" hidden></div></header>
 <section id="hero">
-<div id="frost" aria-hidden="true"></div><canvas id="sea"></canvas>
+<div id="frost" aria-hidden="true"></div><canvas id="water"></canvas><canvas id="sea"></canvas>
 <div class="tools"><button id="cover" class="on" data-i="disc">Обложка</button><button id="eq" data-i="wave">Эквалайзер</button><button id="movie" data-i="play">Видео</button></div>
 <div id="disc"><canvas id="ring"></canvas><img id="art" draggable="false" alt="Обложка трека"></div>
 <div id="caption"><small id="badge">Твой Pulse</small><h1 id="title">Magenta Skyline</h1><span id="artist">Pulse Originals</span></div>
@@ -27,6 +27,7 @@
 <section id="library" hidden><div class="heading"><h2 id="heading"></h2><button id="start" data-i="play">Слушать</button></div><div id="filters"></div><div id="actions"></div><div id="results"></div></section>
 </main>
 <div id="ytBox" hidden><div id="yt"></div><div id="ytStatus"></div><div id="ytControls"></div></div>
+<section id="side"><div class="heading"><h2>Очередь</h2><span id="count"></span></div><div id="queue"></div></section>
 <footer>
 <div class="info"><img id="thumb" alt=""><div><b id="name"></b><span id="by"></span></div><button id="like" data-i="heart" title="В любимые"></button></div>
 <div class="transport"><div class="buttons">
@@ -39,6 +40,8 @@
 <div id="toast" role="status" hidden></div>
 <audio id="audio" preload="none"></audio><script src="player.js"></script>
 <script src="audio.js"></script><script src="video.js"></script><script src="visual.js"></script></body></html>
+
+
 
 
 

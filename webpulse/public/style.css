@@ -103,27 +103,55 @@ header{position:relative;z-index:9}#suggest{position:absolute;top:calc(100% - 15
 
 
 
-/* Reserve space for the official player while browsing the library. */
+
+#water{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:var(--pool,1)}
+#hero.compact #water{opacity:var(--pool,0)}
+#hero:not(.compact) #sea{display:none}
+#hero:not(.compact):after{position:absolute;inset:0;content:"";pointer-events:none;background:linear-gradient(#1004113f,transparent 28%,transparent 77%,#0c0511d3);z-index:-1}
+#water{z-index:-2}
+#hero:not(.compact) #caption{bottom:18px}
+#hero:not(.compact) h1{font-size:clamp(21px,3vh,31px);margin:0 0 4px}
+#hero:not(.compact) #badge{display:none}
+#hero.moving{flex:none;margin-bottom:11px;min-height:0}
+#hero.moving #sea{opacity:calc(1 - var(--pool))}
+#disc{transition:none;will-change:transform}
+#hero:not(.compact) #caption,#library:not([hidden]){animation:none}
+#ytBox:not(.small) #ytControls button:first-child{display:flex}
+#ytBox:not(.small){max-height:calc(100dvh - 300px);overflow:auto}
 @media(min-width:741px){
- body:has(#hero.compact) #ytBox.small{position:relative;grid-area:1/2;align-self:start;top:79px;left:22px;bottom:auto;right:auto;width:clamp(230px,28vw,356px);height:230px}
- #ytBox.small iframe{height:200px}
- #ytBox:has(iframe) #ytStatus:not(:empty){position:absolute;inset:auto 0 27px;background:#141419;padding:9px}
- body:has(#ytBox.small:not([hidden])) #hero.compact{height:230px;margin-left:calc(clamp(230px,28vw,356px) + 12px)}
- body:has(#ytBox.small:not([hidden])) #hero.compact #disc{display:none}
- body:has(#ytBox.small:not([hidden])) #hero.compact #caption{left:6%;width:88%}
+ #download{white-space:nowrap;gap:8px;padding-inline:9px;font-size:13px}
 }
-@media(min-width:741px) and (max-width:960px){
- body:has(#ytBox.small:not([hidden])) #hero.compact .tools{left:5%;right:auto}
- body:has(#ytBox.small:not([hidden])) #hero.compact .tools button{font-size:0;gap:0}
+@media(min-width:1121px){
+ body{grid-template-columns:194px minmax(0,1fr) clamp(260px,22vw,370px)}
+ #side{display:flex;min-height:0;min-width:0}
+ #side .heading{height:78px;padding-inline:10px}
+ #queue .row time{display:none}
+ #queue .track img{width:39px;height:39px}
+ #queue .track b{font-size:13px}
+ #queue .row>button+button{padding:6px}
+ #side h2{font-size:19px}
 }
-@media(max-width:740px) and (min-height:710px){
- body:has(#hero.compact) #ytBox.small{position:relative;grid-area:2/1;align-self:start;top:55px;bottom:auto;right:auto;justify-self:center;width:calc(100% - 20px);max-width:356px}
- body:has(#ytBox.small:not([hidden])) #library{margin-top:240px}
- #ytBox.small:has(iframe) #ytStatus:not(:empty){position:absolute;inset:auto 0 27px;background:#141419;padding:9px}
+@media(min-width:1121px) and (max-width:1350px){
+ #filters button{font-size:11px;padding-inline:4px}
+ .radio #heading{font-size:16px}
+ #actions button{font-size:12px;padding-inline:7px}
 }
-@media(max-width:740px) and (max-height:709px){
- body:has(#ytBox.small:not([hidden])) #library{padding-bottom:250px}
+@media(max-width:740px){
+ #ytBox:not(.small){transform:translateY(26px);max-height:calc(100dvh - 380px)}
+ #hero:not(.compact) #caption{bottom:10px}
 }
 
 
+
+@media(min-width:741px) and (min-height:611px){main{overflow:hidden}}
+#hero.moving{background:radial-gradient(ellipse 37% 135% at 17% 46%,#ae0f36,transparent 80%),linear-gradient(140deg,#460c20,#1b0e18 65%,#790925)}
+#hero.moving #sea{display:block}
+#hero.moving #art{transition:border-radius .28s,width .28s}
+#hero.moving #frost i{animation-duration:inherit}
+#hero.compact #frost i{animation-duration:7s!important}
+#hero #frost i{animation-duration:7s!important}
+#hero.moving #disc{pointer-events:none}
+#ytBox:not(.small){max-height:calc(100dvh - 315px)}
+#ytBox:not(.small) iframe{max-height:calc(100dvh - 355px)}
+@media(max-width:740px){#ytBox:not(.small){max-height:calc(100dvh - 375px)}}
 
