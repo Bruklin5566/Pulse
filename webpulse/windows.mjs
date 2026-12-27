@@ -1,5 +1,5 @@
-export const version='2.7.10',size=166908987,chunk=8*1024*1024;
-export const sha='df3167cbdc334e616bb756dc5492536ddd4c7e4717652eae2bc418f602c49ade';
+export const version='2.8.0',size=166908882,chunk=8*1024*1024;
+export const sha='322e530c918fcb8b4c38a74d33d9863d6e7621e1c26bf76f872b72543581b598';
 export const part=n=>'win/'+version+'/'+n+'.bin';
 export function range(header){
  if(!header)return [0,size-1];
