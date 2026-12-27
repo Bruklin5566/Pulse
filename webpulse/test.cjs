@@ -1,0 +1,59 @@
+const {chromium}=require('playwright-core'),assert=require('node:assert/strict');
+const url=process.argv[2]||'http://127.0.0.1:8799/';
+(async()=>{
+ const browser=await chromium.launch({channel:process.env.PULSE_BROWSER||'msedge',args:['--mute-audio']});
+ try{
+ const p=await browser.newPage(),errors=[];
+ p.setDefaultTimeout(12000);
+ p.on('pageerror',e=>{console.log(e.message);errors.push(e.message)});
+ p.on('console',e=>{if(e.type()==='error')console.log(e.text().slice(0,100))});
+ p.on('response',r=>{if(r.status()>=400)console.log(r.status(),r.url().slice(0,120))});
+ const click=key=>p.click(key),tab=k=>click('[data-tab="'+k+'"]');
+ await p.goto(url,{timeout:60000});await p.waitForSelector('#queue .row',{state:'attached',timeout:30000});
+ for(const [width,height] of [[1366,768],[390,844],[320,640]]){
+  await p.setViewportSize({width,height});await p.waitForTimeout(350);
+  if(process.env.PULSE_QA)await p.screenshot({path:process.env.PULSE_QA+'/'+width+'.jpg',quality:82});
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ }
+ await p.setViewportSize({width:390,height:844});
+ await click('#play');await p.waitForFunction(()=>a.currentTime>.4);await click('#next');await p.waitForFunction(()=>a.currentTime>.25&&cur.n===1);
+ await click('#sound');await click('#body input[type=checkbox]');await click('#panel .heading button');
+ await p.waitForFunction(()=>Number.isFinite(a.duration),null,{timeout:25000});await p.evaluate(()=>{a.currentTime=a.duration-5});await p.waitForFunction(()=>!!fade);await p.waitForFunction(()=>cur.n===2&&!a.paused,null,{timeout:16000});
+ await click('#play');console.log('Audio, automatic crossfade, AI sound OK');
+ await click('#like');await tab('likes');assert.equal(await p.locator('#results .row').count(),1);
+ await click('#results .row button:last-child');await click('#body button:nth-child(2)');await p.fill('#body input','Favorites 1');await click('#body button');
+ await tab('sets');await click('#results button');assert.equal(await p.locator('#results .row').count(),1);
+ await click('#results .row button:last-child');assert.equal(await p.locator('#results .row').count(),0);
+ await tab('radio');await click('#filters button:nth-child(7)');await p.waitForSelector('#results .row',{timeout:23000});
+ console.log('New Year',await p.locator('#results .row').count());assert(await p.evaluate(()=>stationRows.every(t=>holiday.test(t.title))));
+ await click('#filters button:nth-child(8)');assert.equal(await p.locator('#results .row').count(),16);
+ await p.fill('#query','python programming');await p.waitForSelector('#suggest button');await p.press('#query','Enter');await p.waitForSelector('#results .row');
+ console.log('YT metadata',await p.locator('#results .row').count());
+ await p.fill('#query','skyline');await p.press('#query','Enter');assert(await p.locator('#results .row').count()>=1);
+ await tab('home');for(let i=0;i<4;i++)await click('#eq');await click('#mobileSleep');await click('#minutes button');assert(await p.locator('#mobileSleep.on').count());
+ await click('#lang');await p.waitForFunction(()=>document.documentElement.lang==='en');await tab('likes');await p.waitForSelector('#results .row');
+ await p.setViewportSize({width:1366,height:768});
+ await p.setInputFiles('#files',{name:'QA.opus',mimeType:'audio/ogg',buffer:require('node:fs').readFileSync(require('node:path').join(__dirname,'public/audio/air00.opus'))});
+ await p.waitForFunction(()=>tab==='mine'&&group().length===1);
+ await p.reload();await p.waitForFunction(()=>!!cur);await tab('mine');assert.equal(await p.locator('#results .row').count(),1);
+ await p.route('https://i.ytimg.com/vi/abcdefghijk/*',route=>route.fulfill({path:require('node:path').join(__dirname,'public/logo.png'),contentType:'image/png'}));
+ await p.evaluate(()=>{window.YT={Player:class{
+  constructor(id,opts){this.opts=opts;this.state=2;setTimeout(()=>opts.events.onReady({target:this}),10)}
+  playVideo(){this.state=1;this.opts.events.onStateChange({data:1,target:this})}
+  pauseVideo(){this.state=2;this.opts.events.onStateChange({data:2,target:this})}
+  getVideoData(){return {title:'Example',author:'Example artist'}}
+  getPlayerState(){return this.state}setVolume(){}destroy(){}
+ }}});
+ await p.fill('#query','https://youtu.be/abcdefghijk');await p.press('#query','Enter');
+ await p.waitForFunction(()=>cur.yt==='abcdefghijk'&&isPlaying());
+ await click('#cover');await p.waitForSelector('#ytBox.small');await click('#movie');await click('#play');
+ assert.equal(await p.evaluate(()=>isPlaying()),false);
+ await click('#ytControls button:last-child');
+ assert.equal(await p.locator('#ytBox').isHidden(),true);
+ console.log('File persistence, simulated YouTube controls OK');
+ assert.deepEqual(errors,[]);console.log('Lists, radio, search, timer, EN, persistence OK')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})
+
+
+
